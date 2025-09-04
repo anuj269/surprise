@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Special Surprise</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{height:100%;font-family:'Poppins',sans-serif;overflow:hidden;background:linear-gradient(135deg,#ffe6f0,#fff8e6)}
+
+    /* Background with floating hearts and sparkles */
+    body::before{
+      content:'';
+      position:fixed;inset:0;
+      background:url('https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2764.png') repeat;
+      background-size:40px;
+      opacity:0.08;
+      animation:movebg 60s linear infinite;
+      z-index:0;
+    }
+    @keyframes movebg{from{background-position:0 0}to{background-position:1000px 1000px}}
+
+    /* Sparkle animations */
+    .sparkle{position:absolute;width:8px;height:8px;background:#fff;border-radius:50%;box-shadow:0 0 8px #fff,0 0 15px pink;animation:blink 2s infinite ease-in-out}
+    @keyframes blink{0%,100%{opacity:.2;transform:scale(.5)}50%{opacity:1;transform:scale(1.2)}}
+
+    .stage{position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+
+    .gift-btn{background:linear-gradient(135deg,#ff7ab8,#ff4081);border:none;padding:20px 28px;border-radius:18px;box-shadow:0 15px 40px rgba(255,64,129,0.35);color:white;font-weight:700;font-size:20px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:transform .3s}
+    .gift-btn:hover{transform:scale(1.08)}
+
+    .present{width:100px;height:100px;border-radius:14px;background:linear-gradient(145deg,#fff,#ffd9ec);display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 10px 25px rgba(0,0,0,0.15)}
+    .ribbon{position:absolute;height:16px;width:100%;top:42px;background:linear-gradient(90deg,#ff4081,#ff7ab8);border-radius:4px}
+    .bow{position:absolute;top:-14px;width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#ff4081,#ff7ab8);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
+
+    .hint{margin-top:12px;color:#444;font-size:15px}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .35s ease;z-index:9}
+    .modal.show{opacity:1;visibility:visible}
+
+    .card{background:#fff;border-radius:20px;padding:30px;max-width:600px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.3);overflow:hidden}
+    .card h2{font-size:26px;color:#ff4081;margin-bottom:20px}
+    .card p{font-size:18px;line-height:1.6;color:#333}
+    .close-btn{position:absolute;top:12px;right:12px;font-size:20px;border:none;background:transparent;cursor:pointer}
+
+    /* Balloons */
+    .balloon{position:absolute;bottom:-150px;width:60px;height:80px;border-radius:50%;opacity:0.9}
+    .balloon:after{content:'';position:absolute;left:50%;transform:translateX(-50%);bottom:-30px;width:2px;height:30px;background:#555}
+    .b1{left:20%;background:radial-gradient(circle at 30% 30%,#fff,#ff7ab8);animation:rise 6s linear forwards}
+    .b2{left:40%;background:radial-gradient(circle at 30% 30%,#fff,#ffd57a);animation:rise 6.5s linear forwards .4s}
+    .b3{left:60%;background:radial-gradient(circle at 30% 30%,#fff,#9be3ff);animation:rise 7s linear forwards .8s}
+    .b4{left:80%;background:radial-gradient(circle at 30% 30%,#fff,#c6ffb3);animation:rise 7.5s linear forwards 1.2s}
+    @keyframes rise{0%{transform:translateY(0) scale(.9)}100%{transform:translateY(-600px) scale(1.1);opacity:0}}
+
+    canvas.confetti{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+    @media(max-width:420px){.gift-btn{padding:16px 20px;font-size:16px}.present{width:80px;height:80px}}
+  </style>
+</head>
+<body>
+  <!-- Sparkles -->
+  <div class="sparkle" style="top:10%;left:20%"></div>
+  <div class="sparkle" style="top:30%;left:70%"></div>
+  <div class="sparkle" style="top:60%;left:40%"></div>
+  <div class="sparkle" style="top:80%;left:80%"></div>
+
+  <div class="stage">
+    <button id="openGift" class="gift-btn">
+      <div class="present">
+        <div class="ribbon"></div>
+        <div class="bow">🎀</div>
+      </div>
+      Click the gift for something special
+    </button>
+    <div class="hint">(Tap the gift on your phone)</div>
+  </div>
+
+  <div id="modal" class="modal">
+    <div class="card">
+      <button class="close-btn" id="close">✕</button>
+      <canvas class="confetti" id="confettiCanvas"></canvas>
+      <h2>💌 A Little Confession</h2>
+      <p id="letterText"></p>
+    </div>
+    <div class="balloon b1"></div>
+    <div class="balloon b2"></div>
+    <div class="balloon b3"></div>
+    <div class="balloon b4"></div>
+  </div>
+
+<script>
+  const openGift=document.getElementById('openGift');
+  const modal=document.getElementById('modal');
+  const closeBtn=document.getElementById('close');
+  const letterText=document.getElementById('letterText');
+  const confettiCanvas=document.getElementById('confettiCanvas');
+  const ctx=confettiCanvas.getContext('2d');
+  let particles=[];
+
+  function resizeCanvas(){confettiCanvas.width=confettiCanvas.clientWidth;confettiCanvas.height=confettiCanvas.clientHeight;}
+  window.addEventListener('resize',resizeCanvas);resizeCanvas();
+
+  function spawnConfetti(){
+    particles=[];
+    const colors=['#ff4081','#ffd57a','#9be3ff','#c6ffb3','#f7a0ff'];
+    for(let i=0;i<100;i++){
+      particles.push({x:Math.random()*confettiCanvas.width,y:Math.random()*confettiCanvas.height/2,w:6+Math.random()*8,h:6+Math.random()*8,vx:-2+Math.random()*4,vy:2+Math.random()*6,rot:Math.random()*360,color:colors[Math.floor(Math.random()*colors.length)],life:120+Math.random()*100});
+    }
+    requestAnimationFrame(update);
+  }
+  function update(){
+    ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+    particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.05;p.rot+=p.vx*2;p.life-=1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();});
+    particles=particles.filter(p=>p.life>0&&p.y<confettiCanvas.height+50);
+    if(particles.length>0)requestAnimationFrame(update);
+  }
+
+  const message="You don’t know me yet. That’s the only thing I want to change. If you’re up for it, let’s meet for coffee or tea and see if a stranger can become familiar. Would you rather ignore this stranger forever, or risk a 20-minute coffee that might turn into something fun? I’m betting on the second.";
+
+  function typeMessage(el,text,speed=25){el.textContent='';let i=0;const t=setInterval(()=>{el.textContent+=text[i];i++;if(i>=text.length)clearInterval(t);},speed);}
+
+  openGift.addEventListener('click',()=>{modal.classList.add('show');letterText.textContent='';setTimeout(()=>{typeMessage(letterText,message,20);},500);spawnConfetti();});
+  closeBtn.addEventListener('click',()=>modal.classList.remove('show'));
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')modal.classList.remove('show')});
+</script>
+</body>
+</html>
+
